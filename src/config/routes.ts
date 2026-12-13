@@ -1,0 +1,1 @@
+export const FAV_ROUTES = ['31', '235', '31M', '36B', '35A'] as const

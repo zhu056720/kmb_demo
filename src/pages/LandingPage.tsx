@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { FAV_ROUTES } from '../config/routes'
+import { fetchAllRoutesCached } from '../services/kmbApi'
+import type { RouteVariant } from '../types/kmb'
+
+function selectFavoriteRoutes(all: RouteVariant[]): RouteVariant[] {
+  if (!Array.isArray(all)) return []
+  const favSet = new Set<string>(FAV_ROUTES)
+  const seen = new Set<string>()
+
+  return all
+    .filter((r) => favSet.has(r.route))
+    .filter((r) => {
+      const key = `${r.route}-${r.bound}-${r.service_type}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .sort(
+      (a, b) =>
+        FAV_ROUTES.indexOf(a.route as (typeof FAV_ROUTES)[number]) -
+          FAV_ROUTES.indexOf(b.route as (typeof FAV_ROUTES)[number]) ||
+        a.bound.localeCompare(b.bound),
+    )
+}
+
+export default function LandingPage() {
+  const [routes, setRoutes] = useState<RouteVariant[]>([])
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setStatus('loading')
+
+    fetchAllRoutesCached(controller.signal)
+      .then((all) => {
+        if (controller.signal.aborted) return
+        setRoutes(selectFavoriteRoutes(all))
+        setStatus('ready')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStatus('error')
+        }
+      })
+
+    return () => {
+      controller.abort()
+    }
+  }, [])
+
+  return (
+    <>
+      <header className="site-header">
+        <div className="container">
+          <span className="brand">
+            <span className="brand-dot" />
+            巴士到站時間
+          </span>
+        </div>
+      </header>
+
+      <main>
+        <section className="hero container">
+          <h1>常用九巴路線</h1>
+          <p>揀一條線睇沿途車站，攤開每個站即時到站時間。</p>
+        </section>
+
+        <section className="list-section container">
+          {status === 'loading' && <p className="state">載入路線中…</p>}
+
+          {status === 'error' && (
+            <p className="state state-error">
+              攞唔到路線資料，請稍後再試。
+            </p>
+          )}
+
+          {status === 'ready' && (
+            <>
+              <h2 className="list-heading">路線 ({routes.length})</h2>
+              <ul className="post-list">
+                {routes.map((r) => (
+                  <li
+                    key={`${r.route}-${r.bound}-${r.service_type}`}
+                    className="post-card"
+                  >
+                    <Link
+                      to={`/route/${r.route}/${r.bound}/${r.service_type}`}
+                      className="post-card-link"
+                      aria-label={`${r.route} 往 ${r.dest_tc}`}
+                    >
+                      <div className="post-card-top">
+                        <span className="route-num">{r.route}</span>
+                        <span className="arrow" aria-hidden="true">
+                          →
+                        </span>
+                      </div>
+                      <h3>往 {r.dest_tc}</h3>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      </main>
+    </>
+  )
+}
