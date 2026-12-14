@@ -7,6 +7,7 @@ import {
   fetchStopNamesDedup,
 } from '../services/kmbApi'
 import type { EtaItem, RouteStopItem, StopEta } from '../types/kmb'
+import styles from './RoutePage.module.css'
 
 const POLL_MS = 15_000
 const MAX_ETA = 3
@@ -175,17 +176,17 @@ export default function RoutePage() {
       </header>
 
       <main>
-        <section className="detail-hero container">
-          <Link to="/" className="back-link">
+        <section className={`${styles.detailHero} container`}>
+          <Link to="/" className={styles.backLink}>
             ← 全部路線
           </Link>
           <h1>
             {route}{' '}
-            <span className="dir-label">往 {dest || '…'}</span>
+            <span className={styles.dirLabel}>往 {dest || '…'}</span>
           </h1>
         </section>
 
-        <section className="list-section container" style={{ paddingTop: 0 }}>
+        <section className={`${styles.listSection} container`}>
           {status === 'loading' && <p className="state">載入車站中…</p>}
 
           {status === 'error' && (
@@ -193,56 +194,59 @@ export default function RoutePage() {
           )}
 
           {status === 'ready' && (
-            <ul className="stop-list">
+            <ul className={styles.stopList}>
               {stops.map((s) => {
                 const open = expandedSeq === s.seq
                 return (
-                  <li key={s.seq} className={`stop-row${open ? ' open' : ''}`}>
+                  <li
+                    key={s.seq}
+                    className={`${styles.stopRow} ${open ? styles.stopRowOpen : ''}`}
+                  >
                     <button
                       type="button"
-                      className="stop-btn"
+                      className={styles.stopBtn}
                       onClick={() => toggle(s.seq)}
                       aria-expanded={open}
                     >
-                      <span className="stop-seq">{s.seq}</span>
-                      <span className="stop-name">{names[s.stop] ?? s.stop}</span>
-                      <span className="chev" aria-hidden="true">
+                      <span className={styles.stopSeq}>{s.seq}</span>
+                      <span className={styles.stopName}>{names[s.stop] ?? s.stop}</span>
+                      <span className={styles.chev} aria-hidden="true">
                         {open ? '▲' : '▼'}
                       </span>
                     </button>
 
                     {open && (
-                      <div className="eta-panel">
+                      <div className={styles.etaPanel}>
                         {etaError && (
-                          <p className="state state-error eta-line">
+                          <p className={`state state-error ${styles.etaLine}`}>
                             攞唔到到站資料。
                           </p>
                         )}
                         {!etaError && etas === null && (
-                          <p className="state eta-line">載入到站時間…</p>
+                          <p className={`state ${styles.etaLine}`}>載入到站時間…</p>
                         )}
                         {!etaError && etas && etas.length === 0 && (
-                          <p className="state eta-line">暫時冇班次資料。</p>
+                          <p className={`state ${styles.etaLine}`}>暫時冇班次資料。</p>
                         )}
                         {!etaError && etas && etas.length > 0 && (
-                          <ul className="eta-list">
+                          <ul className={styles.etaList}>
                             {etas.map((e) => (
                               <li
                                 key={`${e.seq}-${e.minutes ?? 'none'}`}
-                                className="eta-item"
+                                className={styles.etaItem}
                               >
-                                <span className="eta-min">{formatEta(e)}</span>
+                                <span className={styles.etaMin}>{formatEta(e)}</span>
                                 {e.dest && (
-                                  <span className="eta-dest">往 {e.dest}</span>
+                                  <span className={styles.etaDest}>往 {e.dest}</span>
                                 )}
                                 {e.rmk && (
-                                  <span className="eta-remark">{e.rmk}</span>
+                                  <span className={styles.etaRemark}>{e.rmk}</span>
                                 )}
                               </li>
                             ))}
                           </ul>
                         )}
-                        <p className="eta-note">每 15 秒自動更新</p>
+                        <p className={styles.etaNote}>每 15 秒自動更新</p>
                       </div>
                     )}
                   </li>

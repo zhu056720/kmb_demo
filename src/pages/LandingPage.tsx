@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FAV_ROUTES } from '../config/routes'
 import { fetchAllRoutesCached } from '../services/kmbApi'
 import type { RouteVariant } from '../types/kmb'
+import styles from './LandingPage.module.css'
 
 function selectFavoriteRoutes(all: RouteVariant[]): RouteVariant[] {
   if (!Array.isArray(all)) return []
@@ -62,12 +63,12 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="hero container">
+        <section className={`${styles.hero} container`}>
           <h1>常用九巴路線</h1>
           <p>揀一條線睇沿途車站，攤開每個站即時到站時間。</p>
         </section>
 
-        <section className="list-section container">
+        <section className={`${styles.listSection} container`}>
           {status === 'loading' && <p className="state">載入路線中…</p>}
 
           {status === 'error' && (
@@ -78,21 +79,21 @@ export default function LandingPage() {
 
           {status === 'ready' && (
             <>
-              <h2 className="list-heading">路線 ({routes.length})</h2>
-              <ul className="post-list">
+              <h2 className={styles.listHeading}>路線 ({routes.length})</h2>
+              <ul className={styles.postList}>
                 {routes.map((r) => (
                   <li
                     key={`${r.route}-${r.bound}-${r.service_type}`}
-                    className="post-card"
+                    className={styles.postCard}
                   >
                     <Link
                       to={`/route/${r.route}/${r.bound}/${r.service_type}`}
-                      className="post-card-link"
+                      className={styles.postCardLink}
                       aria-label={`${r.route} 往 ${r.dest_tc}`}
                     >
-                      <div className="post-card-top">
-                        <span className="route-num">{r.route}</span>
-                        <span className="arrow" aria-hidden="true">
+                      <div className={styles.postCardTop}>
+                        <span className={styles.routeNum}>{r.route}</span>
+                        <span className={styles.arrow} aria-hidden="true">
                           →
                         </span>
                       </div>
