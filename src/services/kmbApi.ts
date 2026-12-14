@@ -119,7 +119,8 @@ export async function fetchAllStopMapCached(): Promise<Record<string, string>> {
   // 4. 發起唯一一次全港車站請求（唔綁頁面 AbortSignal，避免切換頁面時中斷）
   inFlightStopMap = (async () => {
     try {
-      const rows = await getJson<StopName[]>('/v1/transport/kmb/stop', { timeoutMs: 12000 })
+      // 加長 timeout 到 25 秒，確保大檔案下載得完
+      const rows = await getJson<StopName[]>('/v1/transport/kmb/stop', { timeoutMs: 25000 })
       const map: Record<string, string> = {}
       if (Array.isArray(rows)) {
         for (const s of rows) {
@@ -143,19 +144,33 @@ export async function fetchAllStopMapCached(): Promise<Record<string, string>> {
   return inFlightStopMap
 }
 
-// 取代原本逐個站打 API 嘅 fetchStopNamesDedup（保持函數名不變，做到無痛升級）
 export async function fetchStopNamesDedup(
   stopIds: string[],
-  _signal?: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<Record<string, string>> {
+  // 1. 優先用全港車站字典
   const fullMap = await fetchAllStopMapCached()
-  const result: Record<string, string> = {}
-  for (const id of stopIds) {
-    if (fullMap[id]) {
-      result[id] = fullMap[id]
+  if (Object.keys(fullMap).length > 0) {
+    const result: Record<string, string> = {}
+    for (const id of stopIds) {
+      result[id] = fullMap[id] ?? id
     }
+    return result
   }
-  return result
+
+  // 2. 保險機制：萬一全港字典下載失敗/超時，自動降級為逐個站查詢，保證唔會卡死
+  const uniqueIds = Array.from(new Set(stopIds))
+  const entries = await Promise.all(
+    uniqueIds.map(async (id) => {
+      try {
+        const s = await getJson<StopName>(`/v1/transport/kmb/stop/${id}`, { signal })
+        return [id, s.name_tc || id] as const
+      } catch {
+        return [id, id] as const
+      }
+    }),
+  )
+  return Object.fromEntries(entries)
 }
 
 export function fetchRouteStops(
