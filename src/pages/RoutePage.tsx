@@ -8,6 +8,9 @@ import {
 } from '../services/kmbApi'
 import type { EtaItem, RouteStopItem, StopEta } from '../types/kmb'
 import styles from './RoutePage.module.css'
+import { BgSettingWidget } from '../components/BgSettingWidget'
+import { useSplitBackground } from '../hooks/useSplitBackground'
+
 
 const POLL_MS = 15_000
 const MAX_ETA = 3
@@ -51,6 +54,9 @@ export default function RoutePage() {
   const [expandedSeq, setExpandedSeq] = useState<number | null>(null)
   const [etas, setEtas] = useState<StopEta[] | null>(null)
   const [etaError, setEtaError] = useState(false)
+
+  const stopListRef = useRef<HTMLUListElement>(null)
+  useSplitBackground(stopListRef, [status, stops.length])
 
   const timerRef = useRef<number | null>(null)
   const etaAbortRef = useRef<AbortController | null>(null)
@@ -172,6 +178,7 @@ export default function RoutePage() {
             <span className="brand-dot" />
             巴士到站時間
           </Link>
+          <BgSettingWidget />
         </div>
       </header>
 
@@ -194,7 +201,7 @@ export default function RoutePage() {
           )}
 
           {status === 'ready' && (
-            <ul className={styles.stopList}>
+            <ul ref={stopListRef} className={styles.stopList}>
               {stops.map((s) => {
                 const open = expandedSeq === s.seq
                 return (
