@@ -209,7 +209,9 @@ export default function RoutePage() {
                       aria-expanded={open}
                     >
                       <span className={styles.stopSeq}>{s.seq}</span>
-                      <span className={styles.stopName}>{names[s.stop] ?? s.stop}</span>
+                      <span className={styles.stopName}>
+                        {names[s.stop] ?? '載入站名中…'}
+                      </span>
                       <span className={styles.chev} aria-hidden="true">
                         {open ? '▲' : '▼'}
                       </span>

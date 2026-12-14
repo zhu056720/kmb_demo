@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FAV_ROUTES } from '../config/routes'
-import { fetchAllRoutesCached } from '../services/kmbApi'
+import { fetchAllRoutesCached, fetchAllStopMapCached } from '../services/kmbApi'
 import type { RouteVariant } from '../types/kmb'
 import styles from './LandingPage.module.css'
 
@@ -39,6 +39,7 @@ export default function LandingPage() {
         if (controller.signal.aborted) return
         setRoutes(selectFavoriteRoutes(all))
         setStatus('ready')
+        void fetchAllStopMapCached() // 背景偷步預載全港站名
       })
       .catch(() => {
         if (!controller.signal.aborted) {

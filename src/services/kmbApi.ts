@@ -4,6 +4,8 @@ import type { EtaItem, RouteStopItem, RouteVariant, StopName } from '../types/km
 const BASE = 'https://data.etabus.gov.hk'
 const ROUTE_CACHE_KEY = 'kmb_all_routes_v1'
 const ROUTE_CACHE_TTL_MS = 12 * 60 * 60 * 1000 // 12 小時
+const STOP_MAP_CACHE_KEY = 'kmb_all_stop_map_v1'
+const STOP_MAP_CACHE_TTL_MS = 12 * 60 * 60 * 1000 // 12 小時
 const DAILY_CUTOFF_HOUR = 5
 const DAILY_CUTOFF_MINUTE = 5
 
@@ -11,6 +13,10 @@ interface CacheEntry<T> {
   savedAt: number
   data: T
 }
+
+// 模組層級快取與進行中請求（防止 Landing 同 RoutePage 重複發射）
+let memoryStopMap: Record<string, string> | null = null
+let inFlightStopMap: Promise<Record<string, string>> | null = null
 
 function hasPassedDailyCutoff(
   savedAt: number,
@@ -96,22 +102,60 @@ export async function fetchAllRoutesCached(signal?: AbortSignal): Promise<RouteV
   }
 }
 
+export async function fetchAllStopMapCached(): Promise<Record<string, string>> {
+  // 1. 先查記憶體（0ms 最快）
+  if (memoryStopMap) return memoryStopMap
+
+  // 2. 再查 localStorage（過咗 05:05 會自動失效）
+  const cached = readCache<Record<string, string>>(STOP_MAP_CACHE_KEY, STOP_MAP_CACHE_TTL_MS)
+  if (cached && Object.keys(cached).length > 0) {
+    memoryStopMap = cached
+    return cached
+  }
+
+  // 3. 若背景已經偷步下載緊，直接共用同一個 Promise（唔會重複 fetch）
+  if (inFlightStopMap) return inFlightStopMap
+
+  // 4. 發起唯一一次全港車站請求（唔綁頁面 AbortSignal，避免切換頁面時中斷）
+  inFlightStopMap = (async () => {
+    try {
+      const rows = await getJson<StopName[]>('/v1/transport/kmb/stop', { timeoutMs: 12000 })
+      const map: Record<string, string> = {}
+      if (Array.isArray(rows)) {
+        for (const s of rows) {
+          if (s.stop && s.name_tc) {
+            map[s.stop] = s.name_tc
+          }
+        }
+      }
+      if (Object.keys(map).length > 0) {
+        memoryStopMap = map
+        writeCache(STOP_MAP_CACHE_KEY, map)
+      }
+      return map
+    } catch {
+      return {}
+    } finally {
+      inFlightStopMap = null
+    }
+  })()
+
+  return inFlightStopMap
+}
+
+// 取代原本逐個站打 API 嘅 fetchStopNamesDedup（保持函數名不變，做到無痛升級）
 export async function fetchStopNamesDedup(
   stopIds: string[],
-  signal?: AbortSignal,
+  _signal?: AbortSignal,
 ): Promise<Record<string, string>> {
-  const uniqueIds = Array.from(new Set(stopIds))
-  const entries = await Promise.all(
-    uniqueIds.map(async (id) => {
-      try {
-        const s = await getJson<StopName>(`/v1/transport/kmb/stop/${id}`, { signal })
-        return [id, s.name_tc || id] as const
-      } catch {
-        return [id, id] as const
-      }
-    }),
-  )
-  return Object.fromEntries(entries)
+  const fullMap = await fetchAllStopMapCached()
+  const result: Record<string, string> = {}
+  for (const id of stopIds) {
+    if (fullMap[id]) {
+      result[id] = fullMap[id]
+    }
+  }
+  return result
 }
 
 export function fetchRouteStops(
