@@ -16,6 +16,7 @@ export interface StopName {
 }
 
 export interface EtaItem {
+  dir?: 'O' | 'I' | string
   eta_seq: number
   eta: string | null
   rmk_tc: string
