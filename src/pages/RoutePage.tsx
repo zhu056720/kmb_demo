@@ -18,9 +18,9 @@ function minutesUntil(eta: string): number | null {
   return Math.floor((target - Date.now()) / 60000)
 }
 
-function toStopEta(items: EtaItem[]): StopEta[] {
+function toStopEta(items: EtaItem[], bound: 'O' | 'I'): StopEta[] {
   return items
-    .filter((e) => Boolean(e.eta))
+    .filter((e) => Boolean(e.eta) && (e.dir ? e.dir === bound : true))
     .sort((a, b) => a.eta_seq - b.eta_seq)
     .slice(0, MAX_ETA)
     .map((e) => ({
@@ -84,12 +84,22 @@ export default function RoutePage() {
         if (controller.signal.aborted) return
 
         if (destText) setDest(destText)
-        const ordered = [...rows].sort((a, b) => a.seq - b.seq)
+        const ordered = rows
+          .map((s) => ({ ...s, seq: Number(s.seq) }))
+          .sort((a, b) => a.seq - b.seq)
         setStops(ordered)
         setStatus('ready')
 
         const idList = ordered.map((s) => s.stop)
-        const nameMap = await fetchStopNamesDedup(idList, controller.signal)
+        const nameMap = await fetchStopNamesDedup(
+          idList,
+          controller.signal,
+          (partial) => {
+            if (!controller.signal.aborted) {
+              setNames(partial)
+            }
+          },
+        )
         if (!controller.signal.aborted) {
           setNames(nameMap)
         }
@@ -114,7 +124,7 @@ export default function RoutePage() {
   const activeStopId = expandedStop?.stop ?? null
 
   const pollEta = useCallback(async () => {
-    if (!activeStopId || !route || !serviceType) return
+    if (!activeStopId || !route || !validBound || !serviceType) return
 
     etaAbortRef.current?.abort()
     const controller = new AbortController()
@@ -128,14 +138,14 @@ export default function RoutePage() {
         controller.signal,
       )
       if (controller.signal.aborted) return
-      setEtas(toStopEta(items))
+      setEtas(toStopEta(items, validBound))
       setEtaError(false)
     } catch {
       if (!controller.signal.aborted) {
         setEtaError(true)
       }
     }
-  }, [activeStopId, route, serviceType])
+  }, [activeStopId, route, validBound, serviceType])
 
   useEffect(() => {
     if (!activeStopId) {
@@ -233,10 +243,7 @@ export default function RoutePage() {
                         {!etaError && etas && etas.length > 0 && (
                           <ul className={styles.etaList}>
                             {etas.map((e) => (
-                              <li
-                                key={`${e.seq}-${e.minutes ?? 'none'}`}
-                                className={styles.etaItem}
-                              >
+                              <li key={e.seq} className={styles.etaItem}>
                                 <span className={styles.etaMin}>{formatEta(e)}</span>
                                 {e.dest && (
                                   <span className={styles.etaDest}>往 {e.dest}</span>
