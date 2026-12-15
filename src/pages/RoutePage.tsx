@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   fetchEta,
-  fetchRouteDest,
+  // fetchRouteDest,
   fetchRouteEta,
   fetchRouteStops,
   fetchStopNamesDedup,
@@ -73,6 +73,10 @@ function formatEta(s: StopEta): string {
   return `${s.minutes} 分鐘`
 }
 
+function cleanTerminalName(name: string): string {
+  return name.replace(/\s*\([A-Z0-9-]+\)$/, '')
+}
+
 export default function RoutePage() {
   const { route, bound, serviceType } = useParams<{
     route: string
@@ -80,7 +84,7 @@ export default function RoutePage() {
     serviceType: string
   }>()
 
-  const [dest, setDest] = useState('')
+  // const [dest, setDest] = useState('')
   const [stops, setStops] = useState<RouteStopItem[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -99,7 +103,7 @@ export default function RoutePage() {
   useEffect(() => {
     const controller = new AbortController()
     etaMapRef.current.clear()
-    setDest('')
+    // setDest('')
     setStops([])
     setNames({})
     setStatus('loading')
@@ -115,15 +119,21 @@ export default function RoutePage() {
 
     async function load() {
       try {
-        const [rows, destText] = await Promise.all([
-          fetchRouteStops(route!, validBound!, serviceType!, controller.signal),
-          fetchRouteDest(route!, validBound!, serviceType!, controller.signal).catch(
-            () => '',
-          ),
-        ])
+        // const [rows, destText] = await Promise.all([
+        //   fetchRouteStops(route!, validBound!, serviceType!, controller.signal),
+        //   fetchRouteDest(route!, validBound!, serviceType!, controller.signal).catch(
+        //     () => '',
+        //   ),
+        // ])
+        const rows = await fetchRouteStops(
+          route!,
+          validBound!,
+          serviceType!,
+          controller.signal,
+        )
         if (controller.signal.aborted) return
 
-        if (destText) setDest(destText)
+        // if (destText) setDest(destText)
         const ordered = rows
           .map((s) => ({ ...s, seq: Number(s.seq) }))
           .sort((a, b) => a.seq - b.seq)
@@ -170,6 +180,13 @@ export default function RoutePage() {
       controller.abort()
     }
   }, [route, validBound, serviceType])
+
+  const lastStopName = useMemo(() => {
+    if (stops.length === 0) return ''
+    const raw = names[stops[stops.length - 1].stop]
+    return raw ? cleanTerminalName(raw) : ''
+  }, [stops, names])
+
 
   const expandedStop = useMemo(
     () => stops.find((s) => s.seq === expandedSeq) ?? null,
@@ -279,7 +296,7 @@ export default function RoutePage() {
           </Link>
           <h1>
             {route}{' '}
-            <span className={styles.dirLabel}>往 {dest || '…'}</span>
+            <span className={styles.dirLabel}>往 {lastStopName || '…'}</span>
           </h1>
         </section>
 

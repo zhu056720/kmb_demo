@@ -261,22 +261,22 @@ export function fetchRouteStops(
   )
 }
 
-export async function fetchRouteDest(
-  route: string,
-  bound: 'O' | 'I',
-  serviceType: string,
-  signal?: AbortSignal,
-): Promise<string> {
-  const dir = bound === 'O' ? 'outbound' : 'inbound'
-  const data = await getJson<RouteVariant | RouteVariant[]>(
-    `/v1/transport/kmb/route/${route}/${dir}/${serviceType}`,
-    { signal },
-  )
-  if (Array.isArray(data)) {
-    return data[0]?.dest_tc ?? ''
-  }
-  return data?.dest_tc ?? ''
-}
+// export async function fetchRouteDest(
+//   route: string,
+//   bound: 'O' | 'I',
+//   serviceType: string,
+//   signal?: AbortSignal,
+// ): Promise<string> {
+//   const dir = bound === 'O' ? 'outbound' : 'inbound'
+//   const data = await getJson<RouteVariant | RouteVariant[]>(
+//     `/v1/transport/kmb/route/${route}/${dir}/${serviceType}`,
+//     { signal },
+//   )
+//   if (Array.isArray(data)) {
+//     return data[0]?.dest_tc ?? ''
+//   }
+//   return data?.dest_tc ?? ''
+// }
 
 export function fetchEta(
   stopId: string,
