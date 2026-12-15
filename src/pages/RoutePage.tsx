@@ -91,7 +91,7 @@ export default function RoutePage() {
 
   const timerRef = useRef<number | null>(null)
   const etaAbortRef = useRef<AbortController | null>(null)
-  const etaMapRef = useRef>(new Map())
+  const etaMapRef = useRef<Map<string, StopEtaEntry>>(new Map())
 
   const validBound: 'O' | 'I' | null =
     bound === 'O' || bound === 'I' ? bound : null
