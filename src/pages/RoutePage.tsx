@@ -19,6 +19,10 @@ interface StopEtaEntry {
   fetchedAt: number
 }
 
+interface RouteEtaItem extends EtaItem {
+  stop?: string
+}
+
 function minutesUntil(eta: string): number | null {
   const target = new Date(eta).getTime()
   if (Number.isNaN(target)) return null
@@ -39,11 +43,11 @@ function toStopEta(items: EtaItem[], bound: 'O' | 'I'): StopEta[] {
 }
 
 function groupRouteEtaByStop(
-  items: EtaItem[],
+  items: RouteEtaItem[],
   bound: 'O' | 'I',
   fetchedAt: number,
 ): Map<string, StopEtaEntry> {
-  const byStop = new Map<string, EtaItem[]>()
+  const byStop = new Map<string, RouteEtaItem[]>()
 
   for (const e of items) {
     if (!e.stop || !e.eta) continue
@@ -132,7 +136,7 @@ export default function RoutePage() {
             if (controller.signal.aborted) return
             const now = Date.now()
             etaMapRef.current = groupRouteEtaByStop(
-              routeEtaItems,
+              routeEtaItems as RouteEtaItem[],
               validBound!,
               now,
             )

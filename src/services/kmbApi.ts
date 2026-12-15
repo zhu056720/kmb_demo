@@ -76,7 +76,6 @@ function slimRouteVariant(r: RouteVariant): RouteVariant {
     bound: r.bound,
     service_type: r.service_type,
     dest_tc: r.dest_tc,
-    ...(r.orig_tc !== undefined ? { orig_tc: r.orig_tc } : {}),
   }
 }
 
