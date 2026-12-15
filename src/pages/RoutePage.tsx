@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   fetchEta,
   fetchRouteDest,
-  fetchRouteEta,
+  //fetchRouteEta,
   fetchRouteStops,
   fetchStopNamesDedup,
 } from '../services/kmbApi'
@@ -148,7 +148,7 @@ export default function RoutePage() {
           .sort((a, b) => a.seq - b.seq)
         setStops(ordered)
         setStatus('ready')
-
+/*
         // 入頁預載一次全線 ETA 寫入單一 Map（失敗不影響車站列表）
         fetchRouteEta(route!, serviceType!, controller.signal)
           .then((routeEtaItems) => {
@@ -163,7 +163,7 @@ export default function RoutePage() {
           .catch(() => {
             // 靜默略過，開站時單站 fetch 仍會處理
           })
-
+*/
         const idList = ordered.map((s) => s.stop)
         const nameMap = await fetchStopNamesDedup(
           idList,
