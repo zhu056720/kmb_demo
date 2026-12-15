@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   fetchEta,
   fetchRouteDest,
+  fetchRouteEta,
   fetchRouteStops,
   fetchStopNamesDedup,
 } from '../services/kmbApi'
@@ -10,7 +11,13 @@ import type { EtaItem, RouteStopItem, StopEta } from '../types/kmb'
 import styles from './RoutePage.module.css'
 
 const POLL_MS = 15_000
+const STALE_MS = 30_000
 const MAX_ETA = 3
+
+interface StopEtaEntry {
+  items: StopEta[]
+  fetchedAt: number
+}
 
 function minutesUntil(eta: string): number | null {
   const target = new Date(eta).getTime()
@@ -29,6 +36,31 @@ function toStopEta(items: EtaItem[], bound: 'O' | 'I'): StopEta[] {
       rmk: e.rmk_tc,
       dest: e.dest_tc,
     }))
+}
+
+function groupRouteEtaByStop(
+  items: EtaItem[],
+  bound: 'O' | 'I',
+  fetchedAt: number,
+): Map<string, StopEtaEntry> {
+  const byStop = new Map<string, EtaItem[]>()
+
+  for (const e of items) {
+    if (!e.stop || !e.eta) continue
+    if (e.dir && e.dir !== bound) continue
+    const list = byStop.get(e.stop) ?? []
+    list.push(e)
+    byStop.set(e.stop, list)
+  }
+
+  const map = new Map<string, StopEtaEntry>()
+  for (const [stopId, list] of byStop.entries()) {
+    map.set(stopId, {
+      items: toStopEta(list, bound),
+      fetchedAt,
+    })
+  }
+  return map
 }
 
 function formatEta(s: StopEta): string {
@@ -50,22 +82,26 @@ export default function RoutePage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [expandedSeq, setExpandedSeq] = useState<number | null>(null)
   const [etas, setEtas] = useState<StopEta[] | null>(null)
+  const [isStale, setIsStale] = useState(false)
   const [etaError, setEtaError] = useState(false)
 
   const timerRef = useRef<number | null>(null)
   const etaAbortRef = useRef<AbortController | null>(null)
+  const etaMapRef = useRef>(new Map())
 
   const validBound: 'O' | 'I' | null =
     bound === 'O' || bound === 'I' ? bound : null
 
   useEffect(() => {
     const controller = new AbortController()
+    etaMapRef.current.clear()
     setDest('')
     setStops([])
     setNames({})
     setStatus('loading')
     setExpandedSeq(null)
     setEtas(null)
+    setIsStale(false)
     setEtaError(false)
 
     if (!route || !validBound || !serviceType) {
@@ -89,6 +125,21 @@ export default function RoutePage() {
           .sort((a, b) => a.seq - b.seq)
         setStops(ordered)
         setStatus('ready')
+
+        // 入頁預載一次全線 ETA 寫入單一 Map（失敗不影響車站列表）
+        fetchRouteEta(route!, serviceType!, controller.signal)
+          .then((routeEtaItems) => {
+            if (controller.signal.aborted) return
+            const now = Date.now()
+            etaMapRef.current = groupRouteEtaByStop(
+              routeEtaItems,
+              validBound!,
+              now,
+            )
+          })
+          .catch(() => {
+            // 靜默略過，開站時單站 fetch 仍會處理
+          })
 
         const idList = ordered.map((s) => s.stop)
         const nameMap = await fetchStopNamesDedup(
@@ -138,7 +189,15 @@ export default function RoutePage() {
         controller.signal,
       )
       if (controller.signal.aborted) return
-      setEtas(toStopEta(items, validBound))
+
+      const now = Date.now()
+      const nextEtas = toStopEta(items, validBound)
+      etaMapRef.current.set(activeStopId, {
+        items: nextEtas,
+        fetchedAt: now,
+      })
+      setEtas(nextEtas)
+      setIsStale(false)
       setEtaError(false)
     } catch {
       if (!controller.signal.aborted) {
@@ -169,9 +228,33 @@ export default function RoutePage() {
 
   function toggle(seq: number) {
     etaAbortRef.current?.abort()
-    setExpandedSeq((cur) => (cur === seq ? null : seq))
-    setEtas(null)
     setEtaError(false)
+
+    const nextSeq = expandedSeq === seq ? null : seq
+    setExpandedSeq(nextSeq)
+
+    if (nextSeq === null) {
+      setEtas(null)
+      setIsStale(false)
+      return
+    }
+
+    const targetStop = stops.find((s) => s.seq === nextSeq)
+    if (!targetStop) {
+      setEtas(null)
+      setIsStale(false)
+      return
+    }
+
+    const cached = etaMapRef.current.get(targetStop.stop)
+    if (!cached) {
+      setEtas(null)
+      setIsStale(false)
+      return
+    }
+
+    setEtas(cached.items)
+    setIsStale(Date.now() - cached.fetchedAt > STALE_MS)
   }
 
   return (
@@ -241,19 +324,30 @@ export default function RoutePage() {
                           <p className={`state ${styles.etaLine}`}>暫時冇班次資料。</p>
                         )}
                         {!etaError && etas && etas.length > 0 && (
-                          <ul className={styles.etaList}>
-                            {etas.map((e) => (
-                              <li key={e.seq} className={styles.etaItem}>
-                                <span className={styles.etaMin}>{formatEta(e)}</span>
-                                {e.dest && (
-                                  <span className={styles.etaDest}>往 {e.dest}</span>
-                                )}
-                                {e.rmk && (
-                                  <span className={styles.etaRemark}>{e.rmk}</span>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
+                          <>
+                            {isStale && (
+                              <p className={styles.etaNote}>
+                                未必係最新時間，更新中…
+                              </p>
+                            )}
+                            <ul className={styles.etaList}>
+                              {etas.map((e) => (
+                                <li key={e.seq} className={styles.etaItem}>
+                                  <span className={styles.etaMin}>
+                                    {formatEta(e)}
+                                  </span>
+                                  {e.dest && (
+                                    <span className={styles.etaDest}>
+                                      往 {e.dest}
+                                    </span>
+                                  )}
+                                  {e.rmk && (
+                                    <span className={styles.etaRemark}>{e.rmk}</span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </>
                         )}
                         <p className={styles.etaNote}>每 15 秒自動更新</p>
                       </div>

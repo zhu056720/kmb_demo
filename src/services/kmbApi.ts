@@ -70,6 +70,16 @@ function writeCache<T>(key: string, data: T, savedAt = Date.now()): number {
   return savedAt
 }
 
+function slimRouteVariant(r: RouteVariant): RouteVariant {
+  return {
+    route: r.route,
+    bound: r.bound,
+    service_type: r.service_type,
+    dest_tc: r.dest_tc,
+    ...(r.orig_tc !== undefined ? { orig_tc: r.orig_tc } : {}),
+  }
+}
+
 async function getJson<T>(
   path: string,
   options?: { signal?: AbortSignal; timeoutMs?: number },
@@ -102,8 +112,9 @@ export async function fetchAllRoutesCached(signal?: AbortSignal): Promise<RouteV
   try {
     const rows = await getJson<RouteVariant[]>('/v1/transport/kmb/route', { signal })
     if (Array.isArray(rows) && rows.length > 0) {
-      writeCache(ROUTE_CACHE_KEY, rows)
-      return rows
+      const slimmed = rows.map(slimRouteVariant)
+      writeCache(ROUTE_CACHE_KEY, slimmed)
+      return slimmed
     }
     return MOCK_FAV_ROUTES
   } catch {
@@ -276,6 +287,17 @@ export function fetchEta(
 ): Promise<EtaItem[]> {
   return getJson<EtaItem[]>(
     `/v1/transport/kmb/eta/${stopId}/${route}/${serviceType}`,
+    { signal },
+  )
+}
+
+export function fetchRouteEta(
+  route: string,
+  serviceType: string,
+  signal?: AbortSignal,
+): Promise<EtaItem[]> {
+  return getJson<EtaItem[]>(
+    `/v1/transport/kmb/route-eta/${route}/${serviceType}`,
     { signal },
   )
 }
