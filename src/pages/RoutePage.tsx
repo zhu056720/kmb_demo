@@ -156,8 +156,13 @@ export default function RoutePage() {
           })
 
         const idList = ordered.map((s) => s.stop)
+        const lastStopId = idList[idList.length - 1]
+        const prioritizedIds = lastStopId
+        ? [lastStopId, ...idList.slice(0, -1)]
+        : idList
+
         const nameMap = await fetchStopNamesDedup(
-          idList,
+          prioritizedIds,//idList,
           controller.signal,
           (partial) => {
             if (!controller.signal.aborted) {
