@@ -16,6 +16,7 @@ interface CacheEntry<T> {
 
 // 模組層級快取與進行中請求（防止 Landing 同 RoutePage 重複發射）
 let memoryStopMap: Record<string, string> | null = null
+let memoryStopSavedAt: number | null = null
 let inFlightStopMap: Promise<Record<string, string>> | null = null
 
 function hasPassedDailyCutoff(
@@ -35,29 +36,38 @@ function hasPassedDailyCutoff(
   return now >= cutoff.getTime()
 }
 
-function readCache<T>(key: string, ttlMs: number): T | null {
+function isCacheExpired(savedAt: number, now: number, ttlMs: number): boolean {
+  return now - savedAt > ttlMs || hasPassedDailyCutoff(savedAt, now)
+}
+
+function readCacheEntry<T>(key: string, ttlMs: number): CacheEntry<T> | null {
   try {
     const raw = localStorage.getItem(key)
     if (!raw) return null
     const parsed = JSON.parse(raw) as CacheEntry<T>
+    if (typeof parsed.savedAt !== 'number') return null
+
     const now = Date.now()
+    if (isCacheExpired(parsed.savedAt, now, ttlMs)) return null
 
-    if (now - parsed.savedAt > ttlMs) return null
-    if (hasPassedDailyCutoff(parsed.savedAt, now)) return null
-
-    return parsed.data
+    return parsed
   } catch {
     return null
   }
 }
 
-function writeCache<T>(key: string, data: T): void {
+function readCache<T>(key: string, ttlMs: number): T | null {
+  return readCacheEntry<T>(key, ttlMs)?.data ?? null
+}
+
+function writeCache<T>(key: string, data: T, savedAt = Date.now()): number {
   try {
-    const entry: CacheEntry<T> = { savedAt: Date.now(), data }
+    const entry: CacheEntry<T> = { savedAt, data }
     localStorage.setItem(key, JSON.stringify(entry))
   } catch {
     // 儲存空間爆或 private mode 時靜靜略過
   }
+  return savedAt
 }
 
 async function getJson<T>(
@@ -103,14 +113,26 @@ export async function fetchAllRoutesCached(signal?: AbortSignal): Promise<RouteV
 }
 
 export async function fetchAllStopMapCached(): Promise<Record<string, string>> {
-  // 1. 先查記憶體（0ms 最快）
-  if (memoryStopMap) return memoryStopMap
+  const now = Date.now()
+
+  // 1. 先查記憶體（0ms 最快；過 TTL 或過 05:05 即清走）
+  if (memoryStopMap && memoryStopSavedAt !== null) {
+    if (!isCacheExpired(memoryStopSavedAt, now, STOP_MAP_CACHE_TTL_MS)) {
+      return memoryStopMap
+    }
+    memoryStopMap = null
+    memoryStopSavedAt = null
+  }
 
   // 2. 再查 localStorage（過咗 05:05 會自動失效）
-  const cached = readCache<Record<string, string>>(STOP_MAP_CACHE_KEY, STOP_MAP_CACHE_TTL_MS)
-  if (cached && Object.keys(cached).length > 0) {
-    memoryStopMap = cached
-    return cached
+  const cachedEntry = readCacheEntry<Record<string, string>>(
+    STOP_MAP_CACHE_KEY,
+    STOP_MAP_CACHE_TTL_MS,
+  )
+  if (cachedEntry && Object.keys(cachedEntry.data).length > 0) {
+    memoryStopMap = cachedEntry.data
+    memoryStopSavedAt = cachedEntry.savedAt
+    return cachedEntry.data
   }
 
   // 3. 若背景已經偷步下載緊，直接共用同一個 Promise（唔會重複 fetch）
@@ -130,8 +152,9 @@ export async function fetchAllStopMapCached(): Promise<Record<string, string>> {
         }
       }
       if (Object.keys(map).length > 0) {
+        const savedAt = writeCache(STOP_MAP_CACHE_KEY, map)
         memoryStopMap = map
-        writeCache(STOP_MAP_CACHE_KEY, map)
+        memoryStopSavedAt = savedAt
       }
       return map
     } catch {
