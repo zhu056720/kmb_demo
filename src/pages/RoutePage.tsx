@@ -23,6 +23,20 @@ interface RouteEtaItem extends EtaItem {
   stop?: string
 }
 
+function formatErr(err: unknown): string {
+  if (err instanceof DOMException) {
+    return `${err.name}: ${err.message}`
+  }
+  if (err instanceof Error) {
+    return `${err.name}: ${err.message}`
+  }
+  try {
+    return JSON.stringify(err)
+  } catch {
+    return String(err)
+  }
+}
+
 function minutesUntil(eta: string): number | null {
   const target = new Date(eta).getTime()
   if (Number.isNaN(target)) return null
@@ -84,6 +98,7 @@ export default function RoutePage() {
   const [stops, setStops] = useState<RouteStopItem[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [errorDetail, setErrorDetail] = useState<string>('')
   const [expandedSeq, setExpandedSeq] = useState<number | null>(null)
   const [etas, setEtas] = useState<StopEta[] | null>(null)
   const [isStale, setIsStale] = useState(false)
@@ -91,7 +106,7 @@ export default function RoutePage() {
 
   const timerRef = useRef<number | null>(null)
   const etaAbortRef = useRef<AbortController | null>(null)
-  const etaMapRef = useRef<Map<string, StopEtaEntry>>(new Map())
+  const etaMapRef = useRef>(new Map())
 
   const validBound: 'O' | 'I' | null =
     bound === 'O' || bound === 'I' ? bound : null
@@ -103,12 +118,16 @@ export default function RoutePage() {
     setStops([])
     setNames({})
     setStatus('loading')
+    setErrorDetail('')
     setExpandedSeq(null)
     setEtas(null)
     setIsStale(false)
     setEtaError(false)
 
     if (!route || !validBound || !serviceType) {
+      setErrorDetail(
+        `參數無效: route=${String(route)}, bound=${String(bound)}, serviceType=${String(serviceType)}`,
+      )
       setStatus('error')
       return () => controller.abort()
     }
@@ -158,8 +177,18 @@ export default function RoutePage() {
         if (!controller.signal.aborted) {
           setNames(nameMap)
         }
-      } catch {
+      } catch (err) {
         if (!controller.signal.aborted) {
+          const dir = validBound === 'O' ? 'outbound' : 'inbound'
+          const url = `https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${dir}/${serviceType}`
+          setErrorDetail(
+            [
+              `原因: ${formatErr(err)}`,
+              `URL: ${url}`,
+              `Online: ${String(navigator.onLine)}`,
+              `UA: ${navigator.userAgent}`,
+            ].join('\n'),
+          )
           setStatus('error')
         }
       }
@@ -169,7 +198,7 @@ export default function RoutePage() {
     return () => {
       controller.abort()
     }
-  }, [route, validBound, serviceType])
+  }, [route, bound, validBound, serviceType])
 
   const expandedStop = useMemo(
     () => stops.find((s) => s.seq === expandedSeq) ?? null,
@@ -287,7 +316,26 @@ export default function RoutePage() {
           {status === 'loading' && <p className="state">載入車站中…</p>}
 
           {status === 'error' && (
-            <p className="state state-error">攞唔到車站資料，請稍後再試。</p>
+            <div>
+              <p className="state state-error">攞唔到車站資料，請稍後再試。</p>
+              {errorDetail && (
+                <pre
+                  style={{
+                    marginTop: '12px',
+                    padding: '12px',
+                    borderRadius: '8px',
+                    background: 'rgba(0,0,0,0.75)',
+                    color: '#ffb4b4',
+                    fontSize: '12px',
+                    lineHeight: 1.5,
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-all',
+                  }}
+                >
+                  {errorDetail}
+                </pre>
+              )}
+            </div>
           )}
 
           {status === 'ready' && (
