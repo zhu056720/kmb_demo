@@ -19,6 +19,14 @@ let memoryStopMap: Record<string, string> | null = null
 let memoryStopSavedAt: number | null = null
 let inFlightStopMap: Promise<Record<string, string>> | null = null
 
+// 新增：記錄伺服器與裝置的時間差（毫秒），預設為 0
+let serverClockOffsetMs = 0
+
+// 新增：提供給外部使用的「校準後現在時間」
+export function getServerNow(): number {
+  return Date.now() + serverClockOffsetMs
+}
+
 function hasPassedDailyCutoff(
   savedAt: number,
   now: number,
@@ -95,6 +103,15 @@ async function getJson<T>(
     const res = await fetch(`${BASE}${path}`, { signal: controller.signal })
     if (!res.ok) throw new Error(`KMB API 錯誤 (${res.status})`)
     const json = await res.json()
+  
+    // 新增：利用 API 回傳的伺服器時間校準時鐘誤差
+    if (typeof json.generated_timestamp === 'string') {
+      const serverTime = new Date(json.generated_timestamp).getTime()
+      if (!Number.isNaN(serverTime)) {
+        serverClockOffsetMs = serverTime - Date.now()
+      }
+    }
+
     return json.data as T
   } finally {
     window.clearTimeout(timer)

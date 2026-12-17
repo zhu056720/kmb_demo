@@ -5,6 +5,7 @@ import {
   fetchRouteEta,
   fetchRouteStops,
   fetchStopNamesDedup,
+  getServerNow,
 } from '../services/kmbApi'
 import type { EtaItem, RouteStopItem, StopEta } from '../types/kmb'
 import styles from './RoutePage.module.css'
@@ -25,7 +26,8 @@ interface RouteEtaItem extends EtaItem {
 function minutesUntil(eta: string): number | null {
   const target = new Date(eta).getTime()
   if (Number.isNaN(target)) return null
-  return Math.floor((target - Date.now()) / 60000)
+  // 2. 改用 getServerNow() 取代 Date.now()
+  return Math.floor((target - getServerNow()) / 60000)
 }
 
 function toStopEta(items: EtaItem[], bound: 'O' | 'I'): StopEta[] {
