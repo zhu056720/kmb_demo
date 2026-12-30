@@ -84,6 +84,7 @@ function slimRouteVariant(r: RouteVariant): RouteVariant {
     route: r.route,
     bound: r.bound,
     service_type: r.service_type,
+    orig_tc: r.orig_tc,
     dest_tc: r.dest_tc,
   }
 }

@@ -5,15 +5,39 @@ import { fetchAllRoutesCached, fetchAllStopMapCached } from '../services/kmbApi'
 import type { RouteVariant } from '../types/kmb'
 import styles from './LandingPage.module.css'
 
+function isCircularRoute(r: RouteVariant): boolean {
+  if (r.dest_tc?.includes('循環線') || r.dest_tc?.includes('循環')) {
+    return true
+  }
+  if (r.orig_tc && r.dest_tc && r.orig_tc === r.dest_tc) {
+    return true
+  }
+  return false
+}
+
 function selectFavoriteRoutes(all: RouteVariant[]): RouteVariant[] {
   if (!Array.isArray(all)) return []
   const favSet = new Set<string>(FAV_ROUTES)
   const seen = new Set<string>()
 
+  // 1. 先找出哪些收藏路線擁有 service_type === '1'
+  const routesWithType1 = new Set(
+    all
+      .filter((r) => favSet.has(r.route) && String(r.service_type) === '1')
+      .map((r) => r.route)
+  )
+
   return all
     .filter((r) => favSet.has(r.route))
+    // 2. 若該路線有正線('1')則只留'1'；若該路線本身無'1'(如純繁忙時間線)，則保留原本班次
+    .filter((r) =>
+      routesWithType1.has(r.route) ? String(r.service_type) === '1' : true
+    )
     .filter((r) => {
-      const key = `${r.route}-${r.bound}-${r.service_type}`
+      // 3. 循環線忽略 bound 差異，確保只出現一張卡；雙向線則保留 O 與 I
+      const key = isCircularRoute(r)
+        ? `${r.route}-${r.service_type}`
+        : `${r.route}-${r.bound}-${r.service_type}`
       if (seen.has(key)) return false
       seen.add(key)
       return true
@@ -22,9 +46,11 @@ function selectFavoriteRoutes(all: RouteVariant[]): RouteVariant[] {
       (a, b) =>
         FAV_ROUTES.indexOf(a.route as (typeof FAV_ROUTES)[number]) -
           FAV_ROUTES.indexOf(b.route as (typeof FAV_ROUTES)[number]) ||
-        a.bound.localeCompare(b.bound),
+        a.bound.localeCompare(b.bound)
     )
 }
+
+
 
 export default function LandingPage() {
   const [routes, setRoutes] = useState<RouteVariant[]>([])
