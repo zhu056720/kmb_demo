@@ -1,15 +1,19 @@
 :root {
-  --bg: #f4f6f5;
+  --bg: #faf8fc;
+  --bg-watercolor:
+    radial-gradient(circle at 15% 15%, #f5f0ff 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, #eef6ff 0%, transparent 45%),
+    #faf8fc;
   --surface: #ffffff;
-  --ink: #17221d;
-  --ink-soft: #5d6b64;
-  --line: #dde4e0;
-  --accent: #1f7a53;
-  --accent-soft: #e6f2ec;
-  --amber: #b45309;
-  --radius: 12px;
-  font-family: 'Inter', 'Noto Sans HK', system-ui, -apple-system, 'Segoe UI',
-    'Microsoft JhengHei', sans-serif;
+  --ink: #4a3b5c;
+  --ink-soft: #8c7b9e;
+  --line: #f0e4f5;
+  --accent: #b86bff;
+  --accent-soft: #f5ebff;
+  --amber: #ff7597;
+  --radius: 22px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Noto Sans TC', 'Noto Sans HK', sans-serif;
   line-height: 1.5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -27,8 +31,10 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: var(--bg);
+  background: var(--bg-watercolor);
+  background-attachment: fixed;
   color: var(--ink);
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -43,23 +49,25 @@ a {
   text-decoration: none;
 }
 
-button {
+button,
+input,
+textarea,
+select {
   font-family: inherit;
 }
 
 .container {
-  max-width: 640px;
+  max-width: 680px;
   margin: 0 auto;
   padding: 0 20px;
 }
 
 .site-header {
-  border-bottom: 1px solid var(--line);
-  background: rgba(244, 246, 245, 0.88);
-  backdrop-filter: blur(8px);
   position: sticky;
   top: 0;
   z-index: 10;
+  border-bottom: 2px solid var(--line);
+  background: #ffffff;
 }
 
 .site-header .container {
@@ -70,29 +78,31 @@ button {
 }
 
 .brand {
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: -0.01em;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .brand-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent);
+  background: linear-gradient(135deg, #ff9ebb, #b86bff);
+  box-shadow: 0 0 0 4px #fce7f3;
 }
 
 .state {
-  padding: 32px 0;
+  padding: 24px;
   color: var(--ink-soft);
   text-align: center;
 }
 
 .state-error {
-  color: #a13a2f;
+  color: #e11d48;
 }
 
 @media (prefers-reduced-motion: reduce) {

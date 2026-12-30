@@ -4,56 +4,66 @@
 }
 
 .detailHero {
-  padding: 40px 0 24px;
+  padding: 36px 0 22px;
 }
 
 .backLink {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.9rem;
-  font-weight: 550;
+  margin-bottom: 16px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  padding: 6px 14px;
   color: var(--ink-soft);
-  margin-bottom: 18px;
-  transition: color 0.15s ease;
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: transform 0.15s ease, color 0.15s ease;
 }
 
 .backLink:hover {
   color: var(--accent);
+  transform: translateX(-2px);
 }
 
 .detailHero h1 {
+  color: var(--ink);
   font-size: clamp(1.6rem, 5vw, 2.1rem);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .dirLabel {
-  font-weight: 550;
   color: var(--ink-soft);
   font-size: 0.75em;
+  font-weight: 600;
 }
 
 .stopList {
-  list-style: none;
-  margin: 0 0 72px;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  margin: 0 0 72px;
+  padding: 0;
+  list-style: none;
 }
 
 .stopRow {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   overflow: hidden;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(140, 123, 158, 0.06);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
 }
 
 .stopRowOpen {
-  border-color: #c4cec9;
-  box-shadow: 0 6px 18px rgba(23, 34, 29, 0.07);
+  border-color: #d8b4fe;
+  box-shadow: 0 8px 22px rgba(184, 107, 255, 0.14);
 }
 
 .stopBtn {
@@ -62,97 +72,103 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  background: none;
   border: none;
+  background: none;
+  color: var(--ink);
   cursor: pointer;
   text-align: left;
   font-size: 0.98rem;
-  color: var(--ink);
   transition: background 0.15s ease;
 }
 
 .stopBtn:hover {
-  background: #f6f8f7;
+  background: #fcf7ff;
 }
 
 .stopSeq {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
-  font-size: 0.78rem;
-  font-weight: 650;
-  color: var(--ink-soft);
-  background: var(--bg);
   border-radius: 50%;
+  background: #f3e8ff;
+  color: #8b5cf6;
+  font-size: 0.8rem;
+  font-weight: 750;
 }
 
 .stopName {
   flex: 1;
-  font-weight: 550;
+  font-weight: 650;
 }
 
 .chev {
-  color: var(--ink-soft);
-  font-size: 0.7rem;
-  transition: transform 0.18s ease;
+  color: #b86bff;
+  font-size: 0.72rem;
 }
 
 .etaPanel {
-  border-top: 1px dashed var(--line);
-  padding: 12px 16px 14px 56px;
-  background: #fafbfa;
+  border-top: 2px dashed var(--line);
+  background: #fdf9ff;
+  padding: 14px 16px 16px 58px;
 }
 
 .etaLine {
-  padding: 8px 0;
   margin: 0;
+  padding: 6px 0;
   text-align: left;
 }
 
 .etaList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .etaItem {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
 .etaMin {
-  font-weight: 700;
+  border-radius: 999px;
+  background: #f3e8ff;
+  padding: 3px 12px;
+  color: #7e22ce;
+  font-size: 0.9rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
-  min-width: 5.5em;
 }
 
 .etaItem:first-child .etaMin {
-  color: var(--amber);
+  background: #fce7f3;
+  color: #be185d;
 }
 
 .etaDest {
-  font-size: 0.88rem;
   color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 
 .etaRemark {
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-  background: var(--bg);
-  padding: 2px 8px;
+  border: 1px solid #e9d5ff;
   border-radius: 999px;
+  background: #ffffff;
+  padding: 2px 10px;
+  color: #6b21a8;
+  font-size: 0.76rem;
+  font-weight: 600;
 }
 
 .etaNote {
-  margin: 10px 0 0;
-  font-size: 0.75rem;
+  margin: 12px 0 0;
   color: var(--ink-soft);
+  font-size: 0.75rem;
 }
