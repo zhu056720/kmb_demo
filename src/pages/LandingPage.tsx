@@ -6,14 +6,18 @@ import type { RouteVariant } from '../types/kmb'
 import styles from './LandingPage.module.css'
 
 function isCircularRoute(r: RouteVariant): boolean {
-  if (r.dest_tc?.includes('循環線') || r.dest_tc?.includes('循環')) {
+  const dest = r.dest_tc?.trim()
+  const orig = r.orig_tc?.trim()
+
+  if (dest?.includes('循環')) {
     return true
   }
-  if (r.orig_tc && r.dest_tc && r.orig_tc === r.dest_tc) {
+  if (orig && dest && orig === dest) {
     return true
   }
   return false
 }
+
 
 function selectFavoriteRoutes(all: RouteVariant[]): RouteVariant[] {
   if (!Array.isArray(all)) return []

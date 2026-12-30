@@ -2,6 +2,7 @@ export interface RouteVariant {
   route: string
   bound: 'O' | 'I'
   service_type: string
+  orig_tc?: string
   dest_tc: string
 }
 
