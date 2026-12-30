@@ -1,7 +1,8 @@
 import { MOCK_FAV_ROUTES } from '../mocks/kmbMock'
 import type { EtaItem, RouteStopItem, RouteVariant, StopName } from '../types/kmb'
 
-const BASE = 'https://data.etabus.gov.hk'
+// const BASE = 'https://data.etabus.gov.hk'
+const BASE = '/api/kmb'
 const ROUTE_CACHE_KEY = 'kmb_all_routes_v1'
 const ROUTE_CACHE_TTL_MS = 12 * 60 * 60 * 1000 // 12 小時
 const STOP_MAP_CACHE_KEY = 'kmb_all_stop_map_v1'
