@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/kmb/:path*",
-      "destination": "https://etabus.gov.hk*"
+      "destination": "https://data.etabus.gov.hk*"
     },
     {
       "source": "/(.*)",
