@@ -1,9 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { FAV_ROUTES } from '../config/routes'
 import { fetchAllRoutesCached, fetchAllStopMapCached } from '../services/kmbApi'
 import type { RouteVariant } from '../types/kmb'
 import styles from './LandingPage.module.css'
+
+type RoutePastelStyle = CSSProperties & {
+  '--card-bg': string
+  '--card-ink': string
+  '--card-shadow': string
+}
+
+function getRoutePastelStyle(route: RouteVariant): RoutePastelStyle {
+  const seed = `${route.route}-${route.bound}-${route.dest_tc}`
+  let hash = 0
+  for (let i = 0; i < seed.length; i++) {
+    hash = seed.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  const hue = Math.round(Math.abs(hash * 137.5)) % 360
+  return {
+    '--card-bg': `hsl(${hue}, 82%, 90%)`,
+    '--card-ink': `hsl(${hue}, 48%, 30%)`,
+    '--card-shadow': `hsla(${hue}, 60%, 60%, 0.22)`,
+  }
+}
 
 function isCircularRoute(r: RouteVariant): boolean {
   const dest = r.dest_tc?.trim()
@@ -116,6 +136,7 @@ export default function LandingPage() {
                   <li
                     key={`${r.route}-${r.bound}-${r.service_type}`}
                     className={styles.postCard}
+                    style={getRoutePastelStyle(r)}
                   >
                     <Link
                       to={`/route/${r.route}/${r.bound}/${r.service_type}`}
